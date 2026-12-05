@@ -1779,7 +1779,7 @@ static NmEmitStatus emit_command_batch_opts(const uint8_t *batch_bytes, size_t b
                         }();
                         static const bool sPreferSysmem1xA740 = []() {
                             const char *e = getenv("NATIVE_METAL_PREFER_SYSMEM_1X");
-                            return e && e[0] != '\0' && e[0] != '0';
+                            return !(e && e[0] == '0' && e[1] == '\0');
                         }();
                         if (!sPreferGmemTiled1xEarly &&
                             (rp.sample_count ? rp.sample_count : 1u) == 1u &&
@@ -3088,12 +3088,17 @@ static NmEmitStatus emit_command_batch_opts(const uint8_t *batch_bytes, size_t b
                             post_any_persistent_color && !post_has_transient_color &&
                             post_has_transient_ds_backed && !post_has_memoryless_ds &&
                             (pass_draw_count >= 32u);
+                        static const bool sPreferSysmem1xPost = []() {
+                            const char *e = getenv("NATIVE_METAL_PREFER_SYSMEM_1X");
+                            return !(e && e[0] == '0' && e[1] == '\0');
+                        }();
+                        const uint32_t post_color_tile_limit = sPreferSysmem1xPost ? 1u : 4u;
                         const bool a740_high_tile_color_demote =
                             limits.chip_id == NM_ADRENO740_CHIP_ID &&
                             !sPreferGmemTiled1x &&
                             (rp.sample_count ? rp.sample_count : 1u) == 1u &&
                             !is_fb_fetch_pass &&
-                            (gmem_active_tiles > 4u) &&
+                            (gmem_active_tiles > post_color_tile_limit) &&
                             (pass_draw_count >= 1u) &&
                             post_any_persistent_color &&
                             !post_has_transient_color &&
