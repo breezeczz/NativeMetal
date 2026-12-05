@@ -1806,6 +1806,34 @@ impl CommandPlan {
         });
     }
 
+    pub fn blit_copy_buffer_before_active_pass(
+        &mut self,
+        src: NmResourceToken,
+        src_offset: u64,
+        dst: NmResourceToken,
+        dst_offset: u64,
+        size_bytes: u64,
+    ) {
+        self.explicit_leases.add(src, ACCESS_READ);
+        self.explicit_leases.add(dst, ACCESS_WRITE);
+        let op = PlannedOp::BlitCopyBuffer {
+            src,
+            src_offset,
+            dst,
+            dst_offset,
+            size_bytes,
+        };
+        if self.active_pass_id != 0 {
+            if let Some(bp_idx) = self.ops.iter().rposition(|o| {
+                matches!(o, PlannedOp::BeginPass { pass_id, .. } if *pass_id == self.active_pass_id)
+            }) {
+                self.ops.insert(bp_idx, op);
+                return;
+            }
+        }
+        self.ops.push(op);
+    }
+
     pub fn blit_clear_texture(&mut self, dst: NmResourceToken, clear_rgba_u32: [u32; 4]) {
         self.explicit_leases.add(dst, ACCESS_WRITE);
         self.ops.push(PlannedOp::BlitClearTexture {
