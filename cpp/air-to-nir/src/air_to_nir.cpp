@@ -5474,6 +5474,59 @@ private:
             out.ssa = nir_fdiv(&b_, nir_fsin(&b_, a0()), nir_fcos(&b_, a0()));
             return true;
         }
+        if (starts_with(op, "air.sincos.") && a0() && args.size() >= 2 && args[1].is_ptr) {
+            nir_def *x = a0();
+            nir_def *c = nir_fcos(&b_, x);
+            AirVal cv;
+            cv.type_id = args[0].type_id;
+            cv.ssa = c;
+            if (!lower_store(args[1].ptr, cv, (x->bit_size == 16u) ? 2u : 4u)) {
+                return false;
+            }
+            out.ssa = nir_fsin(&b_, x);
+            return true;
+        }
+        if (starts_with(op, "air.sincospi.") && a0() && args.size() >= 2 && args[1].is_ptr) {
+            nir_def *x = a0();
+            nir_def *px = nir_fmul(&b_, x, nir_imm_floatN_t(&b_, 3.14159265358979323846, x->bit_size));
+            nir_def *c = nir_fcos(&b_, px);
+            AirVal cv;
+            cv.type_id = args[0].type_id;
+            cv.ssa = c;
+            if (!lower_store(args[1].ptr, cv, (x->bit_size == 16u) ? 2u : 4u)) {
+                return false;
+            }
+            out.ssa = nir_fsin(&b_, px);
+            return true;
+        }
+        if (starts_with(op, "air.sinpi.") && a0()) {
+            nir_def *x = a0();
+            out.ssa = nir_fsin(&b_, nir_fmul(&b_, x, nir_imm_floatN_t(&b_, 3.14159265358979323846, x->bit_size)));
+            return true;
+        }
+        if (starts_with(op, "air.cospi.") && a0()) {
+            nir_def *x = a0();
+            out.ssa = nir_fcos(&b_, nir_fmul(&b_, x, nir_imm_floatN_t(&b_, 3.14159265358979323846, x->bit_size)));
+            return true;
+        }
+        if (starts_with(op, "air.tanpi.") && a0()) {
+            nir_def *x = a0();
+            nir_def *px = nir_fmul(&b_, x, nir_imm_floatN_t(&b_, 3.14159265358979323846, x->bit_size));
+            out.ssa = nir_fdiv(&b_, nir_fsin(&b_, px), nir_fcos(&b_, px));
+            return true;
+        }
+        if (starts_with(op, "air.modf.") && a0() && args.size() >= 2 && args[1].is_ptr) {
+            nir_def *x = a0();
+            nir_def *ip = nir_ftrunc(&b_, x);
+            AirVal iv;
+            iv.type_id = args[0].type_id;
+            iv.ssa = ip;
+            if (!lower_store(args[1].ptr, iv, (x->bit_size == 16u) ? 2u : 4u)) {
+                return false;
+            }
+            out.ssa = nir_fsub(&b_, x, ip);
+            return true;
+        }
         if ((starts_with(op, "air.exp2.") || starts_with(op, "llvm.exp2.")) && a0()) {
             out.ssa = nir_fexp2(&b_, a0());
             return true;
